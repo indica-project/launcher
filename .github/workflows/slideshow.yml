@@ -1,0 +1,34 @@
+name: Check slideshow
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'slideshow/**'
+      - '.github/check_slides.py'
+      - '.github/workflows/slideshow.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  slides:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/slides"
+          "$RUNNER_TEMP/slides/bin/pip" install --only-binary=:all: Pillow
+          "$RUNNER_TEMP/slides/bin/python" .github/check_slides.py
+      - name: Save verified repairs
+        run: |
+          if ! git diff --quiet -- slideshow/; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Restore blank renamed slides from Git history' -- slideshow/
+            git push origin HEAD:main
+          fi
